@@ -32,7 +32,7 @@ const SUGGESTED: Record<string, string[]> = {
     'What topics are trending this week?',
     'What did competitors post recently?',
     'What content gap did you find?',
-    'What should we make for Video 2?',
+    'What should our next video be about?',
   ],
 }
 

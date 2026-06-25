@@ -18,6 +18,17 @@ const TYPE_LABEL: Record<string, string> = {
   thumbnail_concepts: 'Thumbnails + titles',
 }
 
+// Darken a hex colour for a subtle thumbnail gradient
+function shade(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return '#111111'
+  const n = parseInt(m[1], 16)
+  const r = Math.max(0, ((n >> 16) & 255) - 45)
+  const g = Math.max(0, ((n >> 8) & 255) - 45)
+  const b = Math.max(0, (n & 255) - 45)
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+}
+
 export function OutputViewerModal({ output, onClose }: Props) {
   if (!output) return null
 
@@ -67,6 +78,47 @@ export function OutputViewerModal({ output, onClose }: Props) {
 
         {/* Body */}
         <div style={{ padding: '18px 22px', overflowY: 'auto', flex: 1 }}>
+          {/* Thumbnail gallery (marketing) */}
+          {output.thumbnails && output.thumbnails.length > 0 && (
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ fontSize: 9, letterSpacing: '0.12em', color: '#bbb', marginBottom: 10 }}>
+                GENERATED THUMBNAILS
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                {output.thumbnails.map((t, i) => (
+                  <div key={i} style={{ border: '1px solid #ececec' }}>
+                    {/* 16:9 mock thumbnail */}
+                    <div style={{
+                      position: 'relative',
+                      aspectRatio: '16 / 9',
+                      background: `linear-gradient(135deg, ${t.bgColor} 0%, ${shade(t.bgColor)} 100%)`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      overflow: 'hidden',
+                    }}>
+                      <span style={{
+                        fontSize: 20, fontWeight: 900, lineHeight: 1.05,
+                        color: '#fff', textAlign: 'center', padding: '0 10px',
+                        textTransform: 'uppercase', letterSpacing: '-0.01em',
+                        textShadow: '0 2px 8px rgba(0,0,0,0.55)',
+                      }}>
+                        {t.overlayText}
+                      </span>
+                    </div>
+                    {/* caption */}
+                    <div style={{ padding: '8px 10px' }}>
+                      <div style={{ fontSize: 10.5, color: '#111', fontWeight: 600, marginBottom: 3 }}>
+                        {t.mainVisual}
+                      </div>
+                      <div style={{ fontSize: 9, color: '#999', lineHeight: 1.5 }}>
+                        {t.mood} · {t.whyItWorks}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div style={{
             fontSize: 12.5,
             color: '#333',

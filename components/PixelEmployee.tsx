@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import type { Employee } from '@/lib/types'
 
+export interface Rect { x0: number; y0: number; x1: number; y1: number }
+type Pt = { x: number; y: number }
+
 interface Props {
   employee: Employee
   onClick: (employee: Employee) => void
   mapWidth: number
   mapHeight: number
   fast?: boolean
+  obstacle?: Rect   // forbidden rectangle (the centre table) in map %
 }
 
 type Direction = 'down' | 'up' | 'left' | 'right'
@@ -18,7 +22,27 @@ const EPS = 0.15           // % distance at which we consider a target reached
 const SPEED_NORMAL = 24    // % of map traversed per second (idle / manual)
 const SPEED_FAST   = 115   // overnight cycle — same motion, way faster
 
-export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = false }: Props) {
+// ── Obstacle-aware cardinal pathing around a single rectangle ──────────────
+const hSeg = (y: number, xa: number, xb: number, r: Rect) =>
+  y > r.y0 && y < r.y1 && Math.max(xa, xb) > r.x0 && Math.min(xa, xb) < r.x1
+const vSeg = (x: number, ya: number, yb: number, r: Rect) =>
+  x > r.x0 && x < r.x1 && Math.max(ya, yb) > r.y0 && Math.min(ya, yb) < r.y1
+
+// Returns the list of waypoints (last one is the target) that avoid the rect.
+function planPath(s: Pt, e: Pt, r?: Rect): Pt[] {
+  if (!r) return [e]
+  // 1) horizontal-first L (the stepper already moves H then V) — direct if clear
+  if (!hSeg(s.y, s.x, e.x, r) && !vSeg(e.x, s.y, e.y, r)) return [e]
+  // 2) vertical-first L
+  if (!vSeg(s.x, s.y, e.y, r) && !hSeg(e.y, s.x, e.x, r)) return [{ x: s.x, y: e.y }, e]
+  // 3) detour over the top or under the bottom of the table
+  const PAD = 3
+  const topY = r.y0 - PAD, botY = r.y1 + PAD
+  const yy = (Math.abs(s.y - topY) + Math.abs(e.y - topY)) <= (Math.abs(s.y - botY) + Math.abs(e.y - botY)) ? topY : botY
+  return [{ x: s.x, y: yy }, { x: e.x, y: yy }, e]
+}
+
+export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = false, obstacle }: Props) {
   const [direction,  setDirection]  = useState<Direction>('down')
   const [walkFrame,  setWalkFrame]  = useState(0)
   const [isMoving,   setIsMoving]   = useState(false)
@@ -27,6 +51,8 @@ export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = f
   const rootRef        = useRef<HTMLDivElement>(null)
   const posRef         = useRef({ x: employee.currentPosition.x, y: employee.currentPosition.y })
   const targetRef      = useRef({ x: employee.currentPosition.x, y: employee.currentPosition.y })
+  const queueRef       = useRef<Pt[]>([])
+  const obstacleRef    = useRef<Rect | undefined>(obstacle)
   const fastRef        = useRef(fast)
   const dirRef         = useRef<Direction>('down')
   const runningRef     = useRef(false)
@@ -36,6 +62,7 @@ export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = f
   const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => { fastRef.current = fast }, [fast])
+  useEffect(() => { obstacleRef.current = obstacle }, [obstacle])
 
   // Write current position straight to the DOM (no React re-render per frame)
   const applyDom = () => {
@@ -53,9 +80,17 @@ export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = f
   // Position the sprite before first paint (avoids a flash at 0,0)
   useLayoutEffect(() => { applyDom() }, [])
 
-  // ── Continuous, small-step movement toward the target ──────────────────
+  // ── Continuous, small-step movement along a table-avoiding path ─────────
   useEffect(() => {
     targetRef.current = { x: employee.currentPosition.x, y: employee.currentPosition.y }
+    queueRef.current = planPath(posRef.current, targetRef.current, obstacleRef.current)
+
+    const finish = () => {
+      runningRef.current = false
+      rafRef.current = null
+      lastTsRef.current = null
+      setIsMoving(false)
+    }
 
     const step = (ts: number) => {
       const last = lastTsRef.current ?? ts
@@ -63,18 +98,19 @@ export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = f
       lastTsRef.current = ts
 
       const cur = posRef.current
-      const tgt = targetRef.current
-      const dx = tgt.x - cur.x
-      const dy = tgt.y - cur.y
+      let wp = queueRef.current[0]
+      if (!wp) { applyDom(); finish(); return }
 
-      if (Math.abs(dx) <= EPS && Math.abs(dy) <= EPS) {
-        cur.x = tgt.x; cur.y = tgt.y
-        applyDom()
-        runningRef.current = false
-        rafRef.current = null
-        lastTsRef.current = null
-        setIsMoving(false)
-        return
+      let dx = wp.x - cur.x
+      let dy = wp.y - cur.y
+
+      // Snap through any waypoints we've effectively reached
+      while (Math.abs(dx) <= EPS && Math.abs(dy) <= EPS) {
+        cur.x = wp.x; cur.y = wp.y
+        queueRef.current.shift()
+        wp = queueRef.current[0]
+        if (!wp) { applyDom(); finish(); return }
+        dx = wp.x - cur.x; dy = wp.y - cur.y
       }
 
       const dist = (fastRef.current ? SPEED_FAST : SPEED_NORMAL) * dt
@@ -92,9 +128,9 @@ export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = f
       rafRef.current = requestAnimationFrame(step)
     }
 
-    const needsMove =
-      Math.abs(targetRef.current.x - posRef.current.x) > EPS ||
-      Math.abs(targetRef.current.y - posRef.current.y) > EPS
+    const needsMove = queueRef.current.some(
+      p => Math.abs(p.x - posRef.current.x) > EPS || Math.abs(p.y - posRef.current.y) > EPS,
+    )
 
     if (needsMove && !runningRef.current) {
       runningRef.current = true
@@ -215,13 +251,16 @@ export function PixelEmployee({ employee, onClick, mapWidth, mapHeight, fast = f
         </div>
       )}
 
-      {/* Name + role tag — sterile white */}
+      {/* Name + role tag — sterile white, positioned UNDER the body */}
       <div style={{
-        position: 'relative',
+        position: 'absolute',
+        top: '100%',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        marginTop: 4,
         background: '#fff',
         border: '1px solid #dcdcdc',
         padding: '2px 7px',
-        marginBottom: 3,
         textAlign: 'center',
         whiteSpace: 'nowrap',
       }}>

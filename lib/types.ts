@@ -35,6 +35,14 @@ export interface LogEntry {
 
 export type OutputType = 'plan' | 'video_idea' | 'social_post' | 'research' | 'summary' | 'competitor_analysis' | 'script_outline' | 'thumbnail_concepts'
 
+export interface ThumbnailConcept {
+  overlayText: string   // big words on the thumbnail (max ~3 words)
+  mainVisual: string    // the focal element
+  mood: string          // short mood/style descriptor
+  bgColor: string       // hex colour for the background
+  whyItWorks: string    // one line rationale
+}
+
 export interface Output {
   id: string
   employeeId: EmployeeId
@@ -44,6 +52,18 @@ export interface Output {
   content: string
   timestamp: string
   taskId?: string
+  thumbnails?: ThumbnailConcept[]
+}
+
+// A complete, ready-to-publish video package the CEO can review and upload
+export interface VideoCandidate {
+  id: string
+  title: string
+  description: string        // YouTube description
+  hook: string               // first-10-seconds hook
+  scriptOutline: string      // production-ready outline (multi-line)
+  thumbnail: ThumbnailConcept
+  projectedViews: number     // estimated views if published
 }
 
 export type TaskStatus = 'idle' | 'working' | 'complete'
@@ -84,8 +104,9 @@ export type ServerEvent =
   | { type: 'log'; time: string; employeeId: EmployeeId; employee: string; text: string; emoji: string; level: LogLevel }
   | { type: 'conversation'; fromId: EmployeeId; from: string; toId: EmployeeId | 'all'; to: string; message: string; time: string }
   | { type: 'task'; employeeId: EmployeeId; employee: string; task: string; status: TaskStatus; id?: string; actionable?: boolean }
-  | { type: 'output'; employeeId: EmployeeId; employee: string; outputType: OutputType; title: string; content: string; timestamp: string; taskId?: string }
+  | { type: 'output'; employeeId: EmployeeId; employee: string; outputType: OutputType; title: string; content: string; timestamp: string; taskId?: string; thumbnails?: ThumbnailConcept[] }
   | { type: 'stats'; subscribers: number; views?: number }
+  | { type: 'video_candidates'; candidates: VideoCandidate[] }
   | { type: 'complete'; summary: string }
   | { type: 'error'; message: string }
   | { type: 'chat_answer'; from: string; text: string }

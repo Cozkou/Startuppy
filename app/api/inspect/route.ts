@@ -5,7 +5,7 @@ import type { EmployeeId } from '@/lib/types'
 
 export const maxDuration = 60
 
-const MODEL = google('gemini-2.0-flash')
+const MODEL = google('gemini-2.5-flash')
 
 const PERSONAS: Record<EmployeeId, string> = {
   marcus: MARCUS_PERSONA,

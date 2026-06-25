@@ -10,6 +10,7 @@ interface Props {
   onRunTask?: (task: TaskEntry) => void
   runningTaskId?: string | null
   onViewOutput?: (output: Output) => void
+  onCompleteTask?: (taskId: string) => void
   focusEmployee?: EmployeeId
   focusKey?: number
 }
@@ -29,7 +30,7 @@ const statusColor = (s: string) => {
   return '#d4d4d4'
 }
 
-export function TaskBoard({ tasks, employees, outputs = [], onRunTask, runningTaskId, onViewOutput, focusEmployee, focusKey }: Props) {
+export function TaskBoard({ tasks, employees, outputs = [], onRunTask, runningTaskId, onViewOutput, onCompleteTask, focusEmployee, focusKey }: Props) {
   const [selected, setSelected] = useState<EmployeeId>('marcus')
 
   // Jump to an employee's tab when a new task is assigned to them
@@ -152,7 +153,9 @@ export function TaskBoard({ tasks, employees, outputs = [], onRunTask, runningTa
             const dotColor = statusColor(entry.status)
             const isRunning = !!entry.id && runningTaskId === entry.id
             const canRun = !!entry.actionable && !!entry.id && entry.status !== 'complete' && !!onRunTask
+            const canComplete = !!entry.id && entry.status !== 'complete' && !isRunning && !!onCompleteTask
             const resultOutput = entry.id ? outputs.find(o => o.taskId === entry.id) : undefined
+            const thumbs = resultOutput?.thumbnails
 
             return (
               <div
@@ -200,60 +203,92 @@ export function TaskBoard({ tasks, employees, outputs = [], onRunTask, runningTa
                       : 'QUEUED'}
                   </div>
 
-                  {/* Do with AI — only on the player's actionable tasks */}
-                  {canRun && (
+                  {/* Thumbnail preview strip (marketing) */}
+                  {thumbs && thumbs.length > 0 && (
                     <button
-                      onClick={() => !isRunning && onRunTask!(entry)}
-                      disabled={isRunning || !!runningTaskId}
+                      onClick={() => onViewOutput?.(resultOutput!)}
                       style={{
-                        marginTop: 8,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '6px 12px',
-                        fontSize: 9,
-                        fontWeight: 500,
-                        letterSpacing: '0.06em',
-                        textTransform: 'uppercase',
-                        fontFamily: 'inherit',
-                        color: isRunning ? '#888' : '#fff',
-                        background: isRunning ? '#f4f4f4' : '#111',
-                        border: '1px solid #111',
-                        borderRadius: 2,
-                        cursor: isRunning || runningTaskId ? 'default' : 'pointer',
-                        opacity: !isRunning && runningTaskId ? 0.4 : 1,
-                        transition: 'all 0.15s',
+                        marginTop: 8, display: 'flex', gap: 5, padding: 0,
+                        border: 'none', background: 'none', cursor: onViewOutput ? 'pointer' : 'default',
                       }}
                     >
-                      {isRunning ? 'AI is doing this…' : 'Do with AI'}
+                      {thumbs.slice(0, 4).map((t, ti) => (
+                        <span key={ti} style={{
+                          width: 46, height: 26,
+                          background: t.bgColor || '#222',
+                          border: '1px solid #d4d4d4',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          overflow: 'hidden',
+                        }}>
+                          <span style={{
+                            fontSize: 5.5, fontWeight: 800, lineHeight: 1,
+                            color: '#fff', textAlign: 'center', padding: '0 2px',
+                            textShadow: '0 1px 2px rgba(0,0,0,0.6)', textTransform: 'uppercase',
+                          }}>
+                            {t.overlayText}
+                          </span>
+                        </span>
+                      ))}
                     </button>
                   )}
 
-                  {/* View the AI-produced deliverable */}
-                  {resultOutput && onViewOutput && (
-                    <button
-                      onClick={() => onViewOutput(resultOutput)}
-                      style={{
-                        marginTop: 8,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        padding: '5px 11px',
-                        fontSize: 9,
-                        fontWeight: 500,
-                        letterSpacing: '0.06em',
-                        textTransform: 'uppercase',
-                        fontFamily: 'inherit',
-                        color: '#111',
-                        background: '#fff',
-                        border: '1px solid #d4d4d4',
-                        borderRadius: 2,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      View result →
-                    </button>
-                  )}
+                  {/* Action buttons */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                    {canRun && (
+                      <button
+                        onClick={() => !isRunning && onRunTask!(entry)}
+                        disabled={isRunning || !!runningTaskId}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 6,
+                          padding: '6px 12px',
+                          fontSize: 9, fontWeight: 500, letterSpacing: '0.06em',
+                          textTransform: 'uppercase', fontFamily: 'inherit',
+                          color: isRunning ? '#888' : '#fff',
+                          background: isRunning ? '#f4f4f4' : '#111',
+                          border: '1px solid #111', borderRadius: 2,
+                          cursor: isRunning || runningTaskId ? 'default' : 'pointer',
+                          opacity: !isRunning && runningTaskId ? 0.4 : 1,
+                          transition: 'all 0.15s',
+                        }}
+                      >
+                        {isRunning ? 'AI is doing this…' : 'Do with AI'}
+                      </button>
+                    )}
+
+                    {canComplete && (
+                      <button
+                        onClick={() => onCompleteTask!(entry.id!)}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 5,
+                          padding: '6px 11px',
+                          fontSize: 9, fontWeight: 500, letterSpacing: '0.06em',
+                          textTransform: 'uppercase', fontFamily: 'inherit',
+                          color: '#111', background: '#fff',
+                          border: '1px solid #d4d4d4', borderRadius: 2,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Do manually
+                      </button>
+                    )}
+
+                    {resultOutput && onViewOutput && (
+                      <button
+                        onClick={() => onViewOutput(resultOutput)}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 5,
+                          padding: '6px 11px',
+                          fontSize: 9, fontWeight: 500, letterSpacing: '0.06em',
+                          textTransform: 'uppercase', fontFamily: 'inherit',
+                          color: '#111', background: '#fff',
+                          border: '1px solid #d4d4d4', borderRadius: 2,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {thumbs && thumbs.length > 0 ? 'View thumbnails →' : 'View result →'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )

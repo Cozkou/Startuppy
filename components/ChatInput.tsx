@@ -54,6 +54,17 @@ export function ChatInput({ outputs, channelStats, onEvent, onActiveChange }: Pr
             const event = JSON.parse(line.slice(6)) as ServerEvent
             if (event.type === 'chat_answer') {
               setAnswer({ from: event.from, text: event.text })
+            } else if (event.type === 'error') {
+              const quota = /quota|rate.?limit|429/i.test(event.message)
+              setAnswer({
+                from: 'System',
+                text: quota
+                  ? 'Marcus couldn\'t reply — the Gemini API quota was exceeded for this key. Check billing/limits and try again.'
+                  : `Marcus couldn't reply: ${event.message}`,
+              })
+              // Reset the agents so they don't stay frozen mid-conversation
+              onEvent({ type: 'employee_status', id: 'marcus', status: 'idle' })
+              onEvent({ type: 'employee_status', id: 'dev', status: 'idle' })
             } else {
               onEvent(event)
             }

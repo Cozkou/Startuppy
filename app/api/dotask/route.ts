@@ -6,7 +6,7 @@ import type { ChannelStats } from '@/app/api/youtube/route'
 
 export const maxDuration = 120
 
-const MODEL = google('gemini-2.0-flash')
+const MODEL = google('gemini-2.5-flash')
 
 function encode(e: ServerEvent): string { return `data: ${JSON.stringify(e)}\n\n` }
 const delay = (ms: number) => new Promise<void>(r => setTimeout(r, ms))

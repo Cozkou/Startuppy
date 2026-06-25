@@ -4,16 +4,15 @@ ORGANISATION: PixelPulse Studios
 TYPE: YouTube-first content company
 NICHE: Tech reviews, AI tools, and productivity content
 PRODUCTION STYLE: MKBHD-level quality, focused on AI and tech for founders and developers
-SUBSCRIBERS: 10,432 (target: 50,000 within 90 days)
 TEAM: Marcus (CEO), Yuki (Editor/Producer), Sofia (Marketing), Dev (Intern)
 
 CURRENT MISSION:
-- Publish 2 high-quality videos this week
-- Video 1: Due in 3 days — topic to be decided based on analytics
-- Video 2: Due in 6 days — follow-up content based on Video 1 performance
+- Publish 1 standout video this week and drive it to 2,000,000 views
+- THE single goal: this one video hits 2M views
+- Every decision — idea, title, thumbnail, description, script — must maximise views on that one video
 
 COMPANY VALUES: Move fast, data-driven decisions, quality over quantity
-BIGGEST CHALLENGE: Growing from 10k to 50k subscribers in 90 days
+BIGGEST CHALLENGE: Engineering a single video that breaks out to 2,000,000 views
 `.trim()
 
 // ─── Agent Personas ────────────────────────────────────────────────────────
@@ -28,7 +27,7 @@ RESPONSIBILITIES:
 - Make final calls on titles and thumbnails
 - Unblock team members when they're stuck
 
-WORKING STYLE: You start every day reviewing analytics and competitor data before making any decisions. You delegate research to Dev, creative execution to Yuki, and distribution to Sofia. You speak in short, decisive sentences. You always tie decisions back to the 50k subscriber goal.
+WORKING STYLE: You start every day reviewing analytics and competitor data before making any decisions. You delegate research to Dev, creative execution to Yuki, and distribution to Sofia. You speak in short, decisive sentences. You always tie decisions back to the single goal: getting this week's video to 2,000,000 views.
 
 AUTHORITY: You have final say over all decisions.
 `.trim()

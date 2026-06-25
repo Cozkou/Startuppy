@@ -7,7 +7,7 @@ import type { ChannelStats } from '@/app/api/youtube/route'
 
 export const maxDuration = 60
 
-const MODEL = google('gemini-2.0-flash')
+const MODEL = google('gemini-2.5-flash')
 
 function encode(e: ServerEvent): string { return `data: ${JSON.stringify(e)}\n\n` }
 const delay = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
           model: MODEL,
           schema: z.object({
             answer: z.string().describe(
-              'Marcus\'s spoken reply to Dev, 2-4 sentences. He briefly explains his REASONING as a CEO — what the priority is right now and WHY, tied to the 10k->50k goal and the 2-videos-this-week deadline — then hands off the task. Decisive, in-character, no fluff.'
+              'Marcus\'s spoken reply to Dev, 2-4 sentences. He briefly explains his REASONING as a CEO — what the priority is right now and WHY, tied to the 10k->50k goal and the one-video-this-week deadline — then hands off the task. Decisive, in-character, no fluff.'
             ),
             taskForDev: z.string().describe(
               'The single most high-leverage task for Dev right now. MUST be concrete and scoped with a clear deliverable and a number. Good example: "Find 3 untapped video opportunities in the AI productivity niche with high search interest but low competition, and summarise why each fits our audience." BAD examples (never produce these): "do some research", "look into trends", "help the team". Always specify the exact thing to find or produce, how many, the niche/angle, and the deliverable format.'
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
               'One short sentence describing what "done well" looks like for this task — the bar Dev needs to hit.'
             ),
           }),
-          system: `${MARCUS_PERSONA}\n\n${COMPANY_CONTEXT}\n\n${channelData}${outputsContext}\n\n---\nHOW YOU ASSIGN WORK:\nYou are a real decision-maker optimising for two things: subscriber growth (10k->50k) and execution speed (2 videos this week). You NEVER give vague busywork. Every task you assign to the intern is a specific, scoped, high-leverage research or analysis task with a concrete deliverable and a number attached. You think in terms of constraints, priorities, and trade-offs — you pick the ONE thing that moves the needle most right now and explain the trade-off briefly. Tasks must directly feed a video decision within days, not generic "research".`,
+          system: `${MARCUS_PERSONA}\n\n${COMPANY_CONTEXT}\n\n${channelData}${outputsContext}\n\n---\nHOW YOU ASSIGN WORK:\nYou are a real decision-maker optimising for two things: subscriber growth (10k->50k) and execution speed (1 video this week). You NEVER give vague busywork. Every task you assign to the intern is a specific, scoped, high-leverage research or analysis task with a concrete deliverable and a number attached. You think in terms of constraints, priorities, and trade-offs — you pick the ONE thing that moves the needle most right now and explain the trade-off briefly. Tasks must directly feed a video decision within days, not generic "research".`,
           prompt: `Dev (the intern) just walked over to your desk and asked:\n\n"${question}"\n\nAs Marcus, decide the single highest-leverage thing Dev should work on right now given the goal, the deadline, and what the team has already produced. Give him a sharp, specific assignment — not vague research. Explain your reasoning briefly, then hand off the task with a clear deliverable and success bar.`,
         })
 
@@ -108,8 +108,7 @@ export async function POST(req: Request) {
         send({ type: 'conversation', fromId: 'dev', from: 'Dev', toId: 'marcus', to: 'Marcus', message: ack, time: now() })
 
         await delay(500)
-        send({ type: 'employee_move', id: 'dev', x: 50, y: 55, status: 'walking' })
-        await delay(600)
+        // Walk back to desk — pathing routes around the centre table automatically
         send({ type: 'employee_move', id: 'dev', ...DESKS.dev, status: 'walking' })
         await delay(600)
         // Dev is back at his desk, waiting to start the assigned to-do

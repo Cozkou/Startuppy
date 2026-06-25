@@ -15,6 +15,9 @@ interface Props {
 const MAP_W = 1024
 const MAP_H = 819
 
+// Centre meeting table + chairs (forbidden zone), in map % — characters route around it
+const TABLE_RECT = { x0: 38, y0: 37, x1: 62, y1: 61 }
+
 export function Office({ employees, phase, onEmployeeClick, fast = false }: Props) {
   const outerRef = useRef<HTMLDivElement>(null)
   const mapRef   = useRef<HTMLDivElement>(null)
@@ -106,50 +109,6 @@ export function Office({ employees, phase, onEmployeeClick, fast = false }: Prop
             </div>
           )}
 
-          {/* Overnight generating overlay */}
-          {phase === 'deep_work' && (
-            <div style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(255,255,255,0.4)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-              zIndex: 20,
-              pointerEvents: 'none',
-            }}>
-              <div style={{
-                background: '#fff',
-                border: '1px solid #dcdcdc',
-                padding: '16px 28px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 10,
-              }}>
-                <div style={{ fontSize: 9, letterSpacing: '0.18em', color: '#111', fontWeight: 600 }}>
-                  OVERNIGHT CYCLE
-                </div>
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  {['Marcus', 'Yuki', 'Sofia', 'Dev'].map((name, i) => (
-                    <div key={name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                      <div style={{
-                        width: 5, height: 5, background: '#111',
-                        animation: `blink 1.2s step-end ${i * 0.3}s infinite`,
-                      }} />
-                      <span style={{ fontSize: 7, color: '#aaa', letterSpacing: '0.06em' }}>{name}</span>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ fontSize: 8, color: '#bbb', letterSpacing: '0.08em' }}>
-                  generating content…
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Characters */}
           {mapSize.width > 0 && Object.values(employees).map(emp => (
             <PixelEmployee
@@ -159,6 +118,7 @@ export function Office({ employees, phase, onEmployeeClick, fast = false }: Prop
               mapWidth={mapSize.width}
               mapHeight={mapSize.height}
               fast={fast}
+              obstacle={TABLE_RECT}
             />
           ))}
         </div>
