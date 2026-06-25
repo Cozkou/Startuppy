@@ -426,11 +426,11 @@ export default function HomePage() {
       </div>
 
       {/* ── BODY ────────────────────────────────────────────────────── */}
-      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, background: '#e6e6e6', gap: 8, padding: 8 }}>
 
         {/* ── LEFT PANEL ─────────────────────────────────────────── */}
         <div style={{
-          width: PANEL_W, borderRight: '1px solid #ececec',
+          width: PANEL_W, border: '1px solid #d0d0d0',
           flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0,
           background: '#fff',
         }}>
@@ -440,7 +440,7 @@ export default function HomePage() {
 
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             <div style={{ flexShrink: 0 }}>
-              <PanelHeader label="Team Comms" />
+              <PanelHeader label="Digital Twin's Comms" />
             </div>
             <div style={{ flex: 1, minHeight: 0 }}>
               <AgentConvFeed messages={convos} />
@@ -449,7 +449,7 @@ export default function HomePage() {
         </div>
 
         {/* ── CENTER ─────────────────────────────────────────────── */}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', border: '1px solid #d0d0d0', background: '#fff' }}>
 
           {/* Transport controls — top middle, above the map */}
           <div style={{
@@ -526,7 +526,7 @@ export default function HomePage() {
 
         {/* ── RIGHT PANEL ────────────────────────────────────────── */}
         <div style={{
-          width: PANEL_W, borderLeft: '1px solid #ececec',
+          width: PANEL_W, border: '1px solid #d0d0d0',
           flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0,
           background: '#fff',
         }}>
